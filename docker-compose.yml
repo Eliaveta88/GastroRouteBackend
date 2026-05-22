@@ -1,0 +1,66 @@
+# GastroRoute — монолитный API + PostgreSQL + Traefik + Flutter Web.
+# UI:  http://localhost/
+# API: http://localhost/api/v1/...
+# Traefik dashboard: http://127.0.0.1:8080/dashboard/
+# Запуск: docker compose up -d --build
+# Демо-данные: curl -X POST http://localhost/api/v1/seed
+
+name: gastroroute
+
+services:
+  traefik:
+    image: traefik:v3.4
+    command:
+      - --api.dashboard=true
+      - --api.insecure=true
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --accesslog=true
+      - --accesslog.format=json
+    ports:
+      - "80:80"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./docker/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18.3-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gastro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gastro}
+      POSTGRES_DB: gastroroute
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gastro} -d gastroroute"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gastro}:${POSTGRES_PASSWORD:-gastro}@postgres:5432/gastroroute
+      JWT_SECRET: ${JWT_SECRET:-gastroroute-dev-jwt-secret-key-min-32bytes}
+      CORS_ORIGINS: "http://localhost,http://127.0.0.1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./GastroRoute_frontend
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    name: gastroroute_postgres_data

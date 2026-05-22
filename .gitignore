@@ -1,0 +1,7 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Локальные секреты (см. .env.example)
+.env
+.env.local

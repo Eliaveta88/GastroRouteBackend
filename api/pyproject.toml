@@ -1,0 +1,23 @@
+[project]
+name = "gastroroute"
+version = "1.0.0"
+description = "GastroRoute monolith API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "sqlalchemy[asyncio]>=2.0.0",
+    "asyncpg>=0.30.0",
+    "pyjwt>=2.8.0",
+    "bcrypt>=4.0.0",
+    "pydantic[email]>=2.0.0",
+    "orjson>=3.10.0",
+    "granian[asgi]>=0.7.0",
+    "alembic>=1.13.0",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.8.0"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
